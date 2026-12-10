@@ -35,6 +35,8 @@ def get_db_connection():
             cursor = conn.cursor()
     """
 
+    # Errors are NOT caught here: a try/except around `yield` would swallow any
+    # exception raised in the caller's `with` block, hiding failed queries.
     conn = None
     try:
         db_path = current_app.config.get("MEMBERSHIPS_DATABASE", DB_FILE) if has_app_context() else DB_FILE
@@ -42,9 +44,6 @@ def get_db_connection():
         conn.row_factory = sqlite3.Row
 
         yield conn
-
-    except sqlite3.Error as e:
-        print(f"An error occurred: {e}")
 
     finally:
         if conn:
@@ -118,6 +117,7 @@ def add_membership(organization: str, description: str, membership_type: str,
 
     except sqlite3.Error as e:
         print(f"An error occurred in add_membership: {e}")
+        raise
 
 
 # --- READ ---

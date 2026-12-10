@@ -59,6 +59,9 @@ def get_db_connection():
 
     # Use the configured DB when running inside a Flask app context (tests/web app).
     # Fall back to the module default for scripts that run without app context.
+    # Errors are NOT caught here: a try/except around `yield` would swallow any
+    # exception raised in the caller's `with` block, hiding failed queries.
+    # Callers decide how to handle sqlite3.Error.
     conn = None
     try:
         db_path = current_app.config.get("INVESTMENT_DATABASE", DB_FILE) if has_app_context() else DB_FILE
@@ -68,9 +71,6 @@ def get_db_connection():
         # Yield the connection object
         yield conn
 
-    except sqlite3.Error as e:
-            print(f"An error occurred: {e}")
-    
     finally:
         # Make sure connection is closed
         if conn:
@@ -131,6 +131,7 @@ def add_asset(symbol : str, name : str, asset_type : str, currency : str):
 
     except sqlite3.Error as e:
         print(f"An error occurred in add_asset: {e}")
+        raise
 
 def add_transaction(asset_id : int, transaction_type : str, date : str,
                     quantity : float, price_per_unit : float, fees : float):
@@ -159,6 +160,7 @@ def add_transaction(asset_id : int, transaction_type : str, date : str,
 
     except sqlite3.Error as e:
         print(f"An error occurred in add_transaction: {e}")
+        raise
 
 def add_price_to_history(asset_id : int, date : str, price : float):
     """Adds and EOD price to an asset's history."""
@@ -182,6 +184,7 @@ def add_price_to_history(asset_id : int, date : str, price : float):
 
     except sqlite3.Error as e:
         print(f"An error occurred in add_price_to_history: {e}")
+        raise
 
 def get_all_assets():
     """Read all the assets in the assets table."""
