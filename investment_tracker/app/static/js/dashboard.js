@@ -11,20 +11,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const assetId = e.currentTarget.dataset.assetId;
             const assetSymbol = e.currentTarget.dataset.assetSymbol;
             const assetName = e.currentTarget.dataset.assetName;
-            
+            // URL is generated server-side with url_for, so it follows the blueprint prefix
+            const historyUrl = e.currentTarget.dataset.historyUrl;
+
             console.log(`Fetching data for: ${assetSymbol} (ID: ${assetId})`);
-            fetchAndDrawChart(assetId, assetSymbol, assetName);
+            fetchAndDrawChart(historyUrl, assetSymbol, assetName);
         });
     });
 });
 
-async function fetchAndDrawChart(assetId, assetSymbol, assetName) {
+async function fetchAndDrawChart(historyUrl, assetSymbol, assetName) {
     // Update UI to show we are working
     const titleElem = document.getElementById("chart-title");
     if (titleElem) titleElem.innerText = `Loading ${assetSymbol}...`;
 
     try {
-        const response = await fetch(`/investments/api/price-history/${assetId}`);
+        const response = await fetch(historyUrl);
 
         if (!response.ok) {
             console.error(`API Error: ${response.status}`);
