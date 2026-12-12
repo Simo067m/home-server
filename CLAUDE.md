@@ -47,40 +47,53 @@ There is no linter configured. CI (`.github/workflows/tests.yml`) writes a dummy
   - `initialize_database()` creates tables and runs lightweight migrations (for example `ALTER TABLE ADD COLUMN` with `OperationalError` ignored).
   - Templates are namespaced under `templates/<name>/`. The app's `base.html` extends `templates/app_base.html` (shared sub-nav with active tab, flash messages, `<main>`) and only sets `nav_back`/`nav_links` plus its own CSS/JS; pages fill `{% block app_content %}`. `subnav`, `flashes` and `app_content` are overridable blocks. Reusable macros (`page_header`, `pager`, `num`) are in `templates/_macros.html`. Global CSS is in `static/css/global_style.css`.
 - **Plants** – cards on the index, a wiki-style article page per plant (`/plants/<id>`) and add/edit form pages. Photos are uploaded to `plants/instance/uploads/` (inside the existing Docker volume), validated by magic bytes (JPEG/PNG/GIF/WebP, 8 MB), stored under random names and served by `/plants/image/<filename>`; the DB only stores the filename (`image_filename`, added by a migration). `care_status()` in `db.py` turns last-done dates and intervals into states (`never/overdue/due/soon/ok/standing`) for the UI. Tests point `PLANTS_UPLOAD_FOLDER` at a temp dir.
-- **Investment tracker** – `external_api.py` fetches exchange rates from exchangerate-api and caches them in a 1h `TTLCache`. `utils.convert_currency` returns `None` on failure. `db.py` imports `utils`, which imports `config`, so `config.py` must exist.
-- **Docker** – `docker-compose.yaml` mounts each module's `instance/` folder (the SQLite files) and `config.py` into the container. A new mini-app that stores data needs a matching volume.
+- **Investment tracker** – the history page is paginated (`HISTORY_PAGE_SIZE = 25`, `?page=N`, clamped; `get_all_transactions(limit, offset)` + `count_transactions()`). `external_api.py` fetches exchange rates from exchangerate-api and caches them in a 1h `TTLCache`. `utils.convert_currency` returns `None` on failure. `db.py` imports `utils`, which imports `config`, so `config.py` must exist.
+- **Docker** – `docker-compose.yaml` mounts each module's `instance/` folder (the SQLite files, and the plant photo uploads) and `config.py` into the container, and sets `TZ=Europe/Copenhagen`. A new mini-app that stores data needs a matching volume. `.dockerignore` keeps `.git`, `.venv`, `config.py`, `instance/`, DBs and tests out of the image; gunicorn is a Poetry dependency.
 
 ## Known gotchas
 
 - DB errors propagate: `get_db_connection()` must not wrap its `yield` in `except` (that silently swallows errors from the caller's `with` block). The `add_*` functions print and re-raise; routes catch `Exception` and `flash()` it. `tests/test_db_errors.py` guards this.
 - `config.py` is gitignored but imported at app load, so tests and Docker need it to exist. CI creates a dummy one.
 - `investment_tracker` and `memberships` live at the top level but are served under `/finance`.
+- Templates: a top-level `{% set nav_links = ... %}` in an app's `base.html` is read by `app_base.html` (this is how the nav is configured); do not nest `{# ... #}` inside a Jinja comment, the first `#}` ends it.
+- Plant photos live in `plants/instance/uploads/` and are not in the database, so back up that folder together with `plants.db`.
+
+## Progress
+
+Merged so far (one PR each):
+
+- #17 DB connection helpers no longer swallow errors.
+- #18 Investment price chart uses `url_for` for its API path.
+- #19 Docker hardening: `.dockerignore`, `TZ`, gunicorn in Poetry.
+- #20 Shared app layout (`app_base.html`, `_macros.html`), active nav tab, paginated transaction history, fees column, fractional quantities, stable ordering; the investment Manage page now shows flash messages.
+- #21 Plants mini-app: photo cards, wiki-style detail pages, add/edit with validation, photo upload, `care_status()`, DB and route tests, link from the portal home.
 
 ## Roadmap and known issues
 
 Planned work, roughly in order (one small PR each, branch from an up-to-date `main`):
 
-1. **Docker hardening** – add `.dockerignore` (the image currently copies `config.py`, `.git`, `.venv` and the DBs), set `TZ` in `docker-compose.yaml` (container runs UTC, so "today" for plant/renewal due dates can be off by a day), add `gunicorn` to `pyproject.toml` instead of `pip install` in the Dockerfile.
-2. **Shared DB helper + folder restructure** – the connection helper and `initialize_database` are copied in three `db.py` files, and the add/edit form parsing is duplicated in the memberships and plants routes. Target layout: shared `core/`, apps grouped to match their URLs (`finance/` containing investments and memberships), no redundant `app/` subfolder. Behaviour must not change; existing tests are the safety net. Each app should also expose a `summary()` for the portal home / wall-screen view.
-3. **Validation and route tests** – `request.form.get("name").strip()` crashes on a missing field; `transaction_type` accepts anything that is not "buy" as a sell; quantities/prices can be negative; sells can exceed holdings; errors are shown as raw `str(e)`. Add route tests with the `client` fixture.
-4. **CSRF + authentication** – no CSRF protection on any POST form and no login. The owner wants to build auth themselves; explain trade-offs. Set a long random `FLASK_SECRET` first (the local one is trivially short).
-5. **Smaller issues**
-   - Inline JS in templates interpolates values into strings (`confirm('Delete {{ m.organization }}?')`, `fillPriceForm('{{ asset.symbol }}')`); use `data-` attributes or `|tojson`.
-   - Chart.js is loaded from a CDN with no pinned version (`investment/base.html`); pin or vendor it (a wall screen may be offline).
+1. **Shared DB helper + folder restructure** – the connection helper and `initialize_database` are copied in three `db.py` files, and the add/edit form parsing is duplicated in the memberships routes (plants already has a single `_read_form`). Target layout: shared `core/`, apps grouped to match their URLs (`finance/` containing investments and memberships), no redundant `app/` subfolder. Behaviour must not change; existing tests are the safety net. Each app should also expose a `summary()` for the portal home / wall-screen view (for plants, `get_plants_needing_water`/`get_plants_needing_feeding` are kept for this and are currently unused by the UI).
+2. **Validation and route tests** – plants and the history page already have route tests; still open: `request.form.get("name").strip()` crashes on a missing field in the investment and memberships routes; `transaction_type` accepts anything that is not "buy" as a sell; quantities/prices can be negative; sells can exceed holdings; errors are shown as raw `str(e)`. Add route tests with the `client` fixture (memberships has none).
+3. **CSRF + authentication** – no CSRF protection on any POST form and no login. The owner wants to build auth themselves; explain trade-offs. Set a long random `FLASK_SECRET` first (the local one is trivially short).
+4. **Smaller issues**
+   - Inline JS in templates interpolates values into strings (`confirm('Delete {{ m.organization }}?')`, `fillPriceForm('{{ asset.symbol }}')`); use `data-` attributes or `|tojson`. (The plants delete confirm uses fixed text.)
+   - Chart.js is loaded from a CDN with no pinned version (`investment/base.html`), and Google Fonts are `@import`ed in `global_style.css`; pin or vendor both (a wall screen may be offline).
    - `:memory:` databases do not work (each connection gets a fresh DB) even though `initialize_database` special-cases them.
    - Some read functions return `None` on error instead of `[]` (`get_price_history`, `get_latest_price`).
    - `app.run(debug=True)` in `run.py` is unsafe if ever bound to `0.0.0.0`.
    - `get_portfolio_value()` re-runs `get_portfolio_summary()`, so the investments index computes it twice.
-6. **Storage and backups** – SQLite stays (single user, low write volume); Postgres only if multiple users or heavy concurrent writes arrive.
+   - Plant photos are stored at full size (several MB from a phone, many cards on the index); generate thumbnails (needs Pillow) when it gets slow on the Pi. HEIC uploads are rejected.
+5. **Storage and backups** – SQLite stays (single user, low write volume); Postgres only if multiple users or heavy concurrent writes arrive.
    - Enable WAL (`PRAGMA journal_mode=WAL`) and a `timeout` on `sqlite3.connect` in the shared DB helper (gunicorn runs 2 workers, one writer at a time).
    - Move the `instance/` volumes to a separate SSD (SD cards wear and corrupt on power loss). Mount by UUID in `/etc/fstab` with `nofail`, so a missing SSD does not make Docker create empty folders on the SD card. Keep the DBs on a local filesystem, never NFS/SMB.
-   - Add a backup job that copies the DBs to another machine (`sqlite3 file.db ".backup out.db"`).
+   - Add a backup job that copies the DBs and `plants/instance/uploads/` to another machine (`sqlite3 file.db ".backup out.db"`).
+6. **Next mini-app** – `health_tracker/` is still an empty stub; build it on `app_base.html` like plants.
 
-Plants follow-ups: photos are stored at full size (phone photos are several MB each, and the index shows many cards) - generate thumbnails when it gets slow on the Pi; add a `summary()` for the wall screen.
+Not yet checked on the Pi: that `TZ` takes effect in the container (`docker exec portal_os date`) and that an uploaded plant photo survives a rebuild.
 
 ## Testing
 
-`tests/conftest.py` builds the app with a `TestConfig` that points each `*_DATABASE` key at a temp file, and provides `app` and `client` fixtures. There are DB-layer tests (`test_investment_db.py`, `test_memberships_db.py`, `test_plants_db.py`, `test_db_errors.py`) and route tests for investments, the shared layout and plants (`test_investment_routes.py`, `test_app_chrome.py`, `test_plants_routes.py`); memberships has no route tests yet. DB functions need `with app.app_context():` in tests so they use the temp database. When adding a mini-app, add its `*_DATABASE` key and temp file to the fixture.
+`tests/conftest.py` builds the app with a `TestConfig` that points each `*_DATABASE` key at a temp file, and provides `app` and `client` fixtures. 103 tests at last count. There are DB-layer tests (`test_investment_db.py`, `test_memberships_db.py`, `test_plants_db.py`, `test_db_errors.py`) and route tests for investments, the shared layout and plants (`test_investment_routes.py`, `test_app_chrome.py`, `test_plants_routes.py`); memberships has no route tests yet. DB functions need `with app.app_context():` in tests so they use the temp database. When adding a mini-app, add its `*_DATABASE` key and temp file to the fixture.
 
 ## Adding a mini-app
 
