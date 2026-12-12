@@ -9,6 +9,7 @@ services:
       # PERSISTENCE: Map the instance folder out so the DB survives updates
       - ./investment_tracker/instance:/app/investment_tracker/instance
       - ./memberships/instance:/app/memberships/instance
+      - ./plants/instance:/app/plants/instance
       # CONFIG: Map your secret config file into the container
       - ./config.py:/app/config.py
     environment:

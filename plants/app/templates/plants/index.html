@@ -1,0 +1,60 @@
+{% extends "plants/base.html" %}
+{% from "plants/_macros.html" import photo, care_badge, due_text, action_button %}
+{% from "_macros.html" import page_header %}
+
+{% block app_content %}
+<div class="plants-page">
+    {{ page_header("Plants", "Everything that is growing at home.") }}
+
+    {% if needs_water or needs_feeding %}
+    <section class="plant-summary">
+        <div class="card-label">Needs attention</div>
+        {% if needs_water %}
+        <div class="chip-row">
+            {% for c in needs_water %}
+            <a class="chip {{ c.care.water.state }}" href="{{ url_for('plants_web.detail', plant_id=c.plant['id']) }}">
+                {{ c.plant["name"] }} · water · {{ due_text(c.care.water, "watered") }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if needs_feeding %}
+        <div class="chip-row">
+            {% for c in needs_feeding %}
+            <a class="chip {{ c.care.feed.state }}" href="{{ url_for('plants_web.detail', plant_id=c.plant['id']) }}">
+                {{ c.plant["name"] }} · feed · {{ due_text(c.care.feed, "fed") }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if cards %}
+    <div class="plant-grid">
+        {% for c in cards %}
+        {% set plant = c.plant %}
+        <article class="plant-card">
+            <a class="plant-card-link" href="{{ url_for('plants_web.detail', plant_id=plant['id']) }}">
+                <div class="plant-photo">{{ photo(plant) }}</div>
+                <div class="plant-card-body">
+                    <h2 class="plant-name">{{ plant["name"] }}</h2>
+                    <div class="plant-latin">{{ plant["genus_latin"] }}</div>
+                    <div class="plant-badges">
+                        {{ care_badge(c.care.water, "water") }}
+                        {{ care_badge(c.care.feed, "feed") }}
+                    </div>
+                </div>
+            </a>
+            <div class="plant-card-actions">
+                {{ action_button("plants_web.handle_log_watering", plant["id"], "Water") }}
+                {% if c.care.feed %}{{ action_button("plants_web.handle_log_feeding", plant["id"], "Feed") }}{% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="card-desc">No plants yet. <a href="{{ url_for('plants_web.new_plant') }}">Add your first one.</a></p>
+    {% endif %}
+</div>
+{% endblock %}

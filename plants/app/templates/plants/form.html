@@ -1,0 +1,79 @@
+{% extends "plants/base.html" %}
+{% from "plants/_macros.html" import photo %}
+{% from "_macros.html" import page_header %}
+
+{% block title %}{% if plant %}Edit {{ plant["name"] }}{% else %}Add plant{% endif %} · Plants{% endblock %}
+
+{% block app_content %}
+<div class="plants-page">
+    {{ page_header("Edit plant" if plant else "Add plant", "Fields marked * are required.") }}
+
+    {% if errors %}
+    <ul class="flash-list">
+        {% for message in errors %}<li class="flash-item error">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <form class="plant-form" method="post" enctype="multipart/form-data"
+          action="{% if plant %}{{ url_for('plants_web.handle_edit_plant', plant_id=plant['id']) }}{% else %}{{ url_for('plants_web.handle_add_plant') }}{% endif %}">
+
+        <fieldset>
+            <legend>Identity</legend>
+            <label>Name *<input type="text" name="name" value="{{ v.get('name', '') }}" required></label>
+            <label>Latin genus *<input type="text" name="genus_latin" value="{{ v.get('genus_latin', '') }}" required></label>
+            <label>English name<input type="text" name="genus_english" value="{{ v.get('genus_english') or '' }}"></label>
+            <label>Danish name<input type="text" name="genus_danish" value="{{ v.get('genus_danish') or '' }}"></label>
+            <label>Acquired *<input type="date" name="acquired_date" value="{{ v.get('acquired_date') or '' }}" required></label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Photo</legend>
+            {% if plant and plant["image_filename"] %}
+            <div class="plant-photo small">{{ photo(plant) }}</div>
+            <label class="check"><input type="checkbox" name="remove_image" value="1"> Remove current photo</label>
+            {% endif %}
+            <label>{% if plant and plant["image_filename"] %}Replace photo{% else %}Upload photo{% endif %}
+                <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp">
+            </label>
+            <span class="hint">JPEG, PNG, GIF or WebP, up to 8 MB.</span>
+        </fieldset>
+
+        <fieldset>
+            <legend>Environment</legend>
+            <label>Location<input type="text" name="location" value="{{ v.get('location') or '' }}"></label>
+            <label>Sunlight
+                <input type="text" name="sunlight" list="sunlight-options" value="{{ v.get('sunlight') or '' }}">
+                <datalist id="sunlight-options">
+                    <option value="Full sun"><option value="Bright indirect light">
+                    <option value="Partial shade"><option value="Shade">
+                </datalist>
+            </label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Watering</legend>
+            <label>Every (days)<input type="number" name="watering_interval_days" min="1" value="{{ v.get('watering_interval_days') if v.get('watering_interval_days') is not none else '' }}"></label>
+            <span class="hint">Leave empty for plants that need constant standing water.</span>
+            <label>Last watered<input type="date" name="last_watered_date" value="{{ v.get('last_watered_date') or '' }}"></label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Carnivorous plants</legend>
+            <label class="check"><input type="checkbox" name="is_carnivorous" value="1" {% if v.get('is_carnivorous') %}checked{% endif %}> This plant is carnivorous</label>
+            <label>Feed every (days)<input type="number" name="feeding_interval_days" min="1" value="{{ v.get('feeding_interval_days') if v.get('feeding_interval_days') is not none else '' }}"></label>
+            <label>Last fed<input type="date" name="last_fed_date" value="{{ v.get('last_fed_date') or '' }}"></label>
+            <span class="hint">Feeding settings are ignored unless the plant is carnivorous.</span>
+        </fieldset>
+
+        <fieldset>
+            <legend>Notes</legend>
+            <textarea name="notes" rows="5">{{ v.get('notes') or '' }}</textarea>
+        </fieldset>
+
+        <div class="plant-actions">
+            <button type="submit" class="btn-plant primary">{% if plant %}Save changes{% else %}Add plant{% endif %}</button>
+            <a class="btn-plant" href="{% if plant %}{{ url_for('plants_web.detail', plant_id=plant['id']) }}{% else %}{{ url_for('plants_web.index') }}{% endif %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

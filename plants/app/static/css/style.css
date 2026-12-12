@@ -1,0 +1,150 @@
+/* Plants mini-app. Global tokens (colours, fonts) come from global_style.css. */
+:root {
+    --accent-plant: #4ade80;
+    --warn-plant: #fbbf24;
+    --bad-plant: #f87171;
+}
+
+.plants-page { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* --- Summary strip --- */
+.plant-summary {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+}
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip {
+    font-family: var(--mono-font);
+    font-size: 12px;
+    text-decoration: none;
+    color: var(--text-main);
+    border: 1px solid var(--border-bright);
+    border-radius: 999px;
+    padding: 5px 12px;
+}
+.chip.overdue, .chip.never { color: var(--bad-plant); border-color: var(--bad-plant); }
+.chip.due, .chip.soon { color: var(--warn-plant); border-color: var(--warn-plant); }
+
+/* --- Card grid --- */
+.plant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+}
+.plant-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.plant-card:hover { border-color: var(--accent-plant); transform: translateY(-2px); }
+.plant-card-link { color: inherit; text-decoration: none; flex: 1; display: block; }
+.plant-card-body { padding: 14px 16px 6px; }
+.plant-name { font-size: 18px; font-weight: 500; margin: 0 0 2px; letter-spacing: -0.02em; }
+.plant-latin { font-style: italic; color: var(--text-muted); font-size: 14px; }
+.plant-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 22px; }
+.plant-card-actions { display: flex; gap: 8px; padding: 10px 16px 14px; }
+
+/* --- Photo (cards, infobox, form preview) --- */
+.plant-photo { aspect-ratio: 4 / 3; background: #0d0d0d; overflow: hidden; }
+.plant-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plant-photo.small { width: 160px; border-radius: 8px; margin-bottom: 8px; }
+.plant-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px; font-weight: 300;
+    color: var(--accent-plant);
+    background: linear-gradient(135deg, #0f1a12 0%, #111111 100%);
+}
+
+/* --- Badges --- */
+.care-badge {
+    font-family: var(--mono-font);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    color: var(--text-muted);
+}
+.care-badge.ok, .care-badge.standing { color: var(--accent-plant); border-color: rgba(74, 222, 128, 0.35); }
+.care-badge.soon, .care-badge.due { color: var(--warn-plant); border-color: var(--warn-plant); }
+.care-badge.overdue, .care-badge.never { color: var(--bad-plant); border-color: var(--bad-plant); }
+
+/* --- Buttons --- */
+.btn-plant {
+    display: inline-block;
+    font-family: var(--mono-font);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    color: var(--text-main);
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+.btn-plant:hover { background: rgba(255, 255, 255, 0.06); }
+.btn-plant.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+.btn-plant.danger { color: var(--bad-plant); border-color: rgba(248, 113, 113, 0.4); }
+.plant-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.plant-actions form { margin: 0; }
+
+/* --- Wiki-style article page --- */
+.plant-article {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: row-reverse; /* infobox floats to the right, like a wiki */
+    gap: 32px;
+    align-items: flex-start;
+}
+.plant-text { flex: 1; min-width: 0; }
+.plant-text h1 { font-weight: 400; font-size: 32px; letter-spacing: -0.03em; margin: 0 0 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.plant-text h2 { font-weight: 500; font-size: 20px; margin: 28px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.plant-lead, .plant-notes { line-height: 1.7; }
+.plant-notes { white-space: pre-wrap; }
+.care-list { list-style: none; padding: 0; margin: 0; }
+.care-list li { padding: 8px 0; line-height: 1.6; }
+.care-list .card-label { display: block; margin-bottom: 2px; }
+
+.plant-infobox {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.infobox-title { text-align: center; font-weight: 600; padding: 10px; background: rgba(255, 255, 255, 0.04); }
+.infobox-caption { text-align: center; color: var(--text-muted); font-size: 13px; padding: 8px; }
+.plant-infobox table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.plant-infobox th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 7px 12px; width: 38%; vertical-align: top; }
+.plant-infobox td { padding: 7px 12px; }
+.plant-infobox tr { border-top: 1px solid var(--border); }
+
+/* --- Form --- */
+.plant-form { max-width: 640px; }
+.plant-form fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 16px; padding: 12px 16px 16px; }
+.plant-form legend { font-family: var(--mono-font); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); padding: 0 6px; }
+.plant-form label { display: block; font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+.plant-form input[type=text], .plant-form input[type=number], .plant-form input[type=date], .plant-form input[type=file], .plant-form textarea {
+    display: block; width: 100%; box-sizing: border-box; margin-top: 4px;
+    background: #0d0d0d; color: var(--text-main);
+    border: 1px solid var(--border-bright); border-radius: 6px; padding: 8px 10px; font: inherit;
+}
+.plant-form label.check { display: flex; align-items: center; gap: 8px; color: var(--text-main); }
+.plant-form .hint { display: block; font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+@media (max-width: 800px) {
+    .plant-article { flex-direction: column-reverse; }
+    .plant-infobox { width: 100%; box-sizing: border-box; }
+}
