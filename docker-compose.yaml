@@ -13,3 +13,5 @@ services:
       - ./config.py:/app/config.py
     environment:
       - FLASK_ENV=production
+      # Container runs UTC by default; set local time so date.today() due dates are right
+      - TZ=Europe/Copenhagen

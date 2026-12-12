@@ -1,0 +1,26 @@
+# VCS / CI / editor
+.git
+.github
+.gitignore
+.vscode
+
+# Local environments and caches
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets and data: mounted as volumes at runtime, never baked into the image
+config.py
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Not needed in the image
+tests/
+*.ipynb
+*.md
+Dockerfile
+docker-compose.yaml
+.dockerignore
