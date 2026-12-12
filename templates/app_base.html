@@ -1,0 +1,27 @@
+{#
+  Shared layout for every mini-app page. An app's own base.html extends this and only
+  sets what is unique to it (see investment/base.html for a full example):
+
+      extends "app_base.html"
+      set nav_back  = ("Finance", "finance.index")     (optional back link)
+      set nav_links = [("Dashboard", "app_web.index")]  (label, endpoint pairs)
+      block app_styles / app_scripts                    (the app's own CSS and JS)
+
+  Anything here can be overridden per app or per page by redefining the block:
+      subnav       - replace or drop the whole sub-navigation bar
+      flashes      - replace or drop the flash messages
+      app_content  - the page body (every page defines this)
+#}
+{% extends "base.html" %}
+{% from "_macros.html" import app_nav, flashes as render_flashes %}
+
+{% block content %}
+    {% block subnav %}
+        {{ app_nav(nav_links|default([]), nav_back|default(none), request.endpoint) }}
+    {% endblock %}
+
+    <main>
+        {% block flashes %}{{ render_flashes() }}{% endblock %}
+        {% block app_content %}{% endblock %}
+    </main>
+{% endblock %}

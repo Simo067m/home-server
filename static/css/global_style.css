@@ -102,3 +102,80 @@ body {
 @media (max-width: 900px) {
     .portal-container { grid-template-columns: 1fr; }
 }
+
+/* --- SHARED APP CHROME (see templates/app_base.html) --- */
+.app-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.app-nav a {
+    font-family: var(--mono-font);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.app-nav a:hover { color: var(--text-main); }
+
+.app-nav a.active {
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border-bright);
+}
+
+.app-nav .nav-back { margin-right: 12px; }
+
+.page-header { grid-column: 1 / -1; margin-bottom: 20px; }
+.page-header h1 { font-weight: 400; letter-spacing: -0.02em; }
+
+/* --- Flash Messages --- */
+.flash-list { list-style: none; padding: 0; margin: 0 0 20px 0; }
+
+.flash-item {
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: var(--mono-font);
+    margin-bottom: 8px;
+}
+
+.flash-item.success { background: rgba(74,222,128,0.08);  border: 1px solid rgba(74,222,128,0.2);  color: #4ade80; }
+.flash-item.warning { background: rgba(251,191,36,0.08);  border: 1px solid rgba(251,191,36,0.2);  color: #fbbf24; }
+.flash-item.error   { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); color: #f87171; }
+
+/* --- Tables and pagination --- */
+.table-scroll { grid-column: 1 / -1; overflow-x: auto; }
+
+.pager {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+    font-family: var(--mono-font);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.pager a {
+    color: var(--text-main);
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+}
+
+.pager a:hover { background: rgba(255, 255, 255, 0.06); }
+.pager .disabled { opacity: 0.3; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; }

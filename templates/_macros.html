@@ -1,0 +1,47 @@
+{# Shared UI building blocks. Import with: {% from "_macros.html" import ... %} #}
+
+{# Sub-navigation bar. links: [(label, endpoint), ...]; back: (label, endpoint) or none.
+   The link whose endpoint equals `current` gets the "active" class. #}
+{% macro app_nav(links, back, current) %}
+<nav class="app-nav">
+    {% if back %}<a class="nav-back" href="{{ url_for(back[1]) }}">{{ back[0] }}</a>{% endif %}
+    {% for label, endpoint in links %}
+    <a href="{{ url_for(endpoint) }}"{% if endpoint == current %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro flashes() %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <ul class="flash-list">
+        {% for category, message in messages %}
+        <li class="flash-item {{ category }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+{% endwith %}
+{% endmacro %}
+
+{% macro page_header(title, description=none) %}
+<div class="page-header">
+    <h1>{{ title }}</h1>
+    {% if description %}<p class="card-desc">{{ description }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# Prev / Next links for a paged list. `endpoint` is the view that takes ?page=N. #}
+{% macro pager(page, pages, endpoint) %}
+{% if pages > 1 %}
+<div class="pager">
+    {% if page > 1 %}<a href="{{ url_for(endpoint, page=page - 1) }}">&larr; Newer</a>{% else %}<span class="disabled">&larr; Newer</span>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for(endpoint, page=page + 1) }}">Older &rarr;</a>{% else %}<span class="disabled">Older &rarr;</span>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Number without float noise: 0.25 -> 0.25, 2.0 -> 2, 1.23456789 -> 1.2346 #}
+{% macro num(value, places=4) -%}
+{% set s = ('%.' ~ places ~ 'f')|format(value) %}{{ s.rstrip('0').rstrip('.') }}
+{%- endmacro %}

@@ -449,21 +449,6 @@
 
 .btn-submit-modal:hover { opacity: 0.85; }
 
-/* --- Flash Messages --- */
-.flash-list { list-style: none; padding: 0; margin: 0 0 20px 0; }
-
-.flash-item {
-    padding: 10px 16px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-family: var(--mono-font);
-    margin-bottom: 8px;
-}
-
-.flash-item.success { background: rgba(74,222,128,0.08);  border: 1px solid rgba(74,222,128,0.2);  color: #4ade80; }
-.flash-item.warning { background: rgba(251,191,36,0.08);  border: 1px solid rgba(251,191,36,0.2);  color: #fbbf24; }
-.flash-item.error   { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); color: #f87171; }
-
 /* --- Membership Card: Improved Spacing & Alignment --- */
 .card-header-row { align-items: center; }
 
