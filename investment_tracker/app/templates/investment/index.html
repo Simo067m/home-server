@@ -28,7 +28,8 @@
         <!-- Asset Grid (Unique Bento Tiles) -->
         {% for symbol, data in holdings.items() %}
         <div class="asset-tile asset-link" 
-            data-asset-id="{{ data.asset_id }}" 
+            data-asset-id="{{ data.asset_id }}"
+            data-history-url="{{ url_for('investment_api.get_history', asset_id=data.asset_id) }}"
             data-asset-symbol="{{ symbol }}"
             data-asset-name="{{ data.asset_name }}">
             
