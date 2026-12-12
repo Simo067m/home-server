@@ -1,22 +1,16 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+
+{% set nav_back = ("← Finance", "finance.index") %}
+{% set nav_links = [
+    ("Dashboard", "investment_web.index"),
+    ("Manage", "investment_web.manage"),
+    ("History", "investment_web.history"),
+] %}
 
 {% block title %}Investment Tracker{% endblock %}
 
 {% block app_styles %}
     <link rel="stylesheet" href="{{ url_for('investment_web.static', filename='css/style.css') }}">
-{% endblock %}
-
-{% block content %}
-    <div class="investment-nav-bar" style="padding: 10px 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px;">
-    <a href="{{ url_for('finance.index') }}" class="card-label" style="text-decoration:none; margin-right: 20px;">← Finance</a>
-    <a href="{{ url_for('investment_web.index') }}" class="card-label" style="text-decoration:none; margin-right: 20px;">Dashboard</a>
-    <a href="{{ url_for('investment_web.manage') }}" class="card-label" style="text-decoration:none; margin-right: 20px">Manage</a>
-    <a href="{{ url_for('investment_web.history')}}" class="card-label" style="text-decoration:none; margin-right: 20px;">History</a>
-</div>
-
-    <main>
-        {% block investment_content %}{% endblock %}
-    </main>
 {% endblock %}
 
 {% block app_scripts %}

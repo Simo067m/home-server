@@ -1,13 +1,11 @@
 {% extends "investment/base.html" %}
+{% from "_macros.html" import page_header, pager, num %}
 
-{% block investment_content %}
+{% block app_content %}
 <div class="portal-container">
-    <div style="grid-column: span 12; margin-bottom: 20px;">
-        <h1 style="font-weight: 400; letter-spacing: -0.02em;">Transaction History</h1>
-        <p class="card-desc">Review your past trades and transactions.</p>
-    </div>
+    {{ page_header("Transaction History", "Review your past trades and transactions.") }}
 
-    <div class="transaction-table-container">
+    <div class="table-scroll">
         <table class="transaction-table">
             <thead>
                 <tr>
@@ -17,8 +15,8 @@
                     <th>Asset Type</th>
                     <th>Quantity</th>
                     <th>Price Per Unit</th>
+                    <th>Fees</th>
                     <th>Total Price</th>
-
                 </tr>
             </thead>
             <tbody>
@@ -32,14 +30,18 @@
                     <td>{{ txn.date }}</td>
                     <td>{{ txn.symbol }}</td>
                     <td>{{ txn.asset_type }}</td>
-                    <td>{{ "%.1f"|format(txn.quantity) }}</td>
+                    <td>{{ num(txn.quantity) }}</td>
                     <td>{{ "%.2f"|format(txn.price_per_unit) }} {{ txn.currency }}</td>
+                    <td>{{ "%.2f"|format(txn.fees) }} {{ txn.currency }}</td>
                     <td>{{ "%.2f"|format(txn.total_price) }} {{ txn.currency }}</td>
                 </tr>
+                {% else %}
+                <tr><td colspan="8" class="card-desc">No transactions yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
 
+    {{ pager(page, pages, "investment_web.history") }}
+</div>
 {% endblock %}

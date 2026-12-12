@@ -406,8 +406,18 @@ def delete_asset_by_id(asset_id : int):
         print(f"An error occurred in delete_asset_by_id: {e}")
         raise e
 
-def get_all_transactions():
-    """Gets all transactions in the database, sorted by date descending."""
+def count_transactions():
+    """Returns the total number of transactions (0 on error)."""
+    try:
+        with get_db_connection() as conn:
+            return conn.execute("SELECT COUNT(*) FROM transactions;").fetchone()[0]
+    except sqlite3.Error as e:
+        print(f"An error occurred in count_transactions: {e}")
+        return 0
+
+
+def get_all_transactions(limit=None, offset=0):
+    """Gets transactions, newest first. Pass limit/offset to fetch one page."""
 
     SELECT_ALL_TRANSACTIONS = """
     SELECT transactions.id, assets.symbol, transactions.transaction_type,
@@ -415,13 +425,17 @@ def get_all_transactions():
     transactions.fees, assets.asset_type, assets.currency
     FROM transactions
     JOIN assets ON transactions.asset_id = assets.id
-    ORDER BY transactions.date DESC;
+    ORDER BY transactions.date DESC, transactions.id DESC
     """
+    parameters = ()
+    if limit is not None:
+        SELECT_ALL_TRANSACTIONS += " LIMIT ? OFFSET ?"
+        parameters = (limit, offset)
 
     try:
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(SELECT_ALL_TRANSACTIONS)
+            cursor.execute(SELECT_ALL_TRANSACTIONS, parameters)
             rows = cursor.fetchall()
 
             return [

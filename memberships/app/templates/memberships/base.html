@@ -1,18 +1,10 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+
+{% set nav_back = ("← Finance", "finance.index") %}
+{% set nav_links = [("Dashboard", "memberships_web.index")] %}
 
 {% block title %}Memberships{% endblock %}
 
 {% block app_styles %}
     <link rel="stylesheet" href="{{ url_for('memberships_web.static', filename='css/style.css') }}">
-{% endblock %}
-
-{% block content %}
-    <div class="investment-nav-bar" style="padding: 10px 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px;">
-        <a href="{{ url_for('finance.index') }}" class="card-label" style="text-decoration:none; margin-right: 20px;">← Finance</a>
-        <a href="{{ url_for('memberships_web.index') }}" class="card-label" style="text-decoration:none; margin-right: 20px;">Dashboard</a>
-    </div>
-
-    <main>
-        {% block memberships_content %}{% endblock %}
-    </main>
 {% endblock %}

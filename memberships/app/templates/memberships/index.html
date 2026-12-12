@@ -1,18 +1,7 @@
 {% extends "memberships/base.html" %}
 
-{% block memberships_content %}
+{% block app_content %}
 <div style="max-width: 1100px; margin: 0 auto; padding: 20px;">
-
-    <!-- Flash Messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <ul class="flash-list">
-                {% for category, message in messages %}
-                    <li class="flash-item {{ category }}">{{ message }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    {% endwith %}
 
     <!-- Page Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">

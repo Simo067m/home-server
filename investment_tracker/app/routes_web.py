@@ -1,5 +1,7 @@
 # All HTML-related routes for investment_tracker
 
+import math
+
 from flask import (
     Blueprint,
     render_template,
@@ -13,6 +15,7 @@ from .db import (
     get_portfolio_summary,
     get_portfolio_value,
     get_all_assets,
+    count_transactions,
     get_asset_id_by_symbol,
     add_asset,
     add_transaction,
@@ -22,6 +25,8 @@ from .db import (
 )
 
 # Define the blueprint
+HISTORY_PAGE_SIZE = 25
+
 web = Blueprint('investment_web', __name__,
                 template_folder='templates',
                 static_folder='static')
@@ -160,6 +165,12 @@ def handle_delete_asset(asset_id):
 
 @web.route("/history")
 def history():
-    """Displays the transaction history."""
-    transactions = get_all_transactions()
-    return render_template("investment/history.html", transactions=transactions)
+    """Displays the transaction history, one page at a time (?page=N)."""
+    pages = max(1, math.ceil(count_transactions() / HISTORY_PAGE_SIZE))
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    transactions = get_all_transactions(
+        limit=HISTORY_PAGE_SIZE, offset=(page - 1) * HISTORY_PAGE_SIZE
+    )
+    return render_template(
+        "investment/history.html", transactions=transactions, page=page, pages=pages
+    )
