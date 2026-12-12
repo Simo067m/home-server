@@ -32,6 +32,7 @@
 .plant-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-auto-rows: 1fr; /* every card in the grid gets the same height */
     gap: 16px;
 }
 .plant-card {
@@ -46,14 +47,18 @@
 .plant-card:hover { border-color: var(--accent-plant); transform: translateY(-2px); }
 .plant-card-link { color: inherit; text-decoration: none; flex: 1; display: block; }
 .plant-card-body { padding: 14px 16px 6px; }
+.plant-name, .plant-latin { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* long names never grow the card */
 .plant-name { font-size: 18px; font-weight: 500; margin: 0 0 2px; letter-spacing: -0.02em; }
 .plant-latin { font-style: italic; color: var(--text-muted); font-size: 14px; }
-.plant-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 22px; }
+.plant-badges { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin-top: 10px; min-height: 52px; }
 .plant-card-actions { display: flex; gap: 8px; padding: 10px 16px 14px; }
 
-/* --- Photo (cards, infobox, form preview) --- */
-.plant-photo { aspect-ratio: 4 / 3; background: #0d0d0d; overflow: hidden; }
-.plant-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* --- Photo (cards, infobox, form preview) ---
+   The box is always 4:3, with or without a photo; the content fills it absolutely,
+   so a missing photo can never change the card's size. */
+.plant-photo { position: relative; aspect-ratio: 4 / 3; background: #0d0d0d; overflow: hidden; }
+.plant-photo img, .plant-photo .plant-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plant-photo img { object-fit: cover; display: block; }
 .plant-photo.small { width: 160px; border-radius: 8px; margin-bottom: 8px; }
 .plant-placeholder {
     width: 100%; height: 100%;

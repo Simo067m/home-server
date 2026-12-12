@@ -343,3 +343,15 @@ def test_delete_removes_plant_and_photo(app, client):
 
 def test_portal_home_links_to_plants(client):
     assert 'href="/plants/"' in client.get("/").get_data(as_text=True)
+
+
+def test_card_has_same_photo_box_with_and_without_photo(app, client):
+    """The photo is optional, and a card without one keeps the same structure/size."""
+    make_plant(app, name="With", image_filename="photo.png")
+    make_plant(app, name="Without")
+
+    html = client.get("/plants/").get_data(as_text=True)
+
+    assert html.count('class="plant-photo"') == 2
+    assert html.count("<img ") == 1
+    assert html.count('class="plant-placeholder"') == 1
