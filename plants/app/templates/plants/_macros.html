@@ -1,0 +1,40 @@
+{# Plant-specific building blocks, shared by the index and detail pages. #}
+
+{# The plant's photo, or a leafy placeholder showing its first letter. #}
+{% macro photo(plant) %}
+{% if plant["image_filename"] %}
+<img src="{{ url_for('plants_web.image', filename=plant['image_filename']) }}" alt="Photo of {{ plant['name'] }}" loading="lazy">
+{% else %}
+<div class="plant-placeholder" aria-hidden="true">{{ plant["name"][:1]|upper }}</div>
+{% endif %}
+{% endmacro %}
+
+{# "Overdue 3d", "Due today", "In 2d", "Never watered"... #}
+{% macro due_text(status, verb) -%}
+{%- if status.state == "never" %}Never {{ verb }}
+{%- elif status.state == "overdue" %}Overdue {{ -status.days_until }}d
+{%- elif status.state == "due" %}Due today
+{%- else %}In {{ status.days_until }}d
+{%- endif -%}
+{%- endmacro %}
+
+{# One badge per care task. kind is "water" or "feed". #}
+{% macro care_badge(status, kind) %}
+{% if status %}
+<span class="care-badge {{ status.state }}">
+    {% if kind == "water" %}
+        {% if status.state == "standing" %}Standing water{% else %}Water: {{ due_text(status, "watered") }}{% endif %}
+    {% else %}
+        Feed: {{ due_text(status, "fed") }}
+    {% endif %}
+</span>
+{% endif %}
+{% endmacro %}
+
+{# A small POST button for the one-click actions. back="detail" returns to the article. #}
+{% macro action_button(endpoint, plant_id, label, back="index") %}
+<form method="post" action="{{ url_for(endpoint, plant_id=plant_id) }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <button type="submit" class="btn-plant">{{ label }}</button>
+</form>
+{% endmacro %}

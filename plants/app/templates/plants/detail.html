@@ -1,0 +1,77 @@
+{% extends "plants/base.html" %}
+{% from "plants/_macros.html" import photo, care_badge, due_text, action_button %}
+
+{% block title %}{{ plant["name"] }} · Plants{% endblock %}
+
+{% block app_content %}
+<article class="plant-article">
+
+    <aside class="plant-infobox">
+        <div class="infobox-title">{{ plant["name"] }}</div>
+        <div class="plant-photo">{{ photo(plant) }}</div>
+        <div class="infobox-caption"><em>{{ plant["genus_latin"] }}</em></div>
+
+        <table>
+            <tr><th>Latin genus</th><td><em>{{ plant["genus_latin"] }}</em></td></tr>
+            {% if plant["genus_english"] %}<tr><th>English</th><td>{{ plant["genus_english"] }}</td></tr>{% endif %}
+            {% if plant["genus_danish"] %}<tr><th>Danish</th><td>{{ plant["genus_danish"] }}</td></tr>{% endif %}
+            {% if plant["location"] %}<tr><th>Location</th><td>{{ plant["location"] }}</td></tr>{% endif %}
+            {% if plant["sunlight"] %}<tr><th>Sunlight</th><td>{{ plant["sunlight"] }}</td></tr>{% endif %}
+            <tr><th>Acquired</th><td>{{ plant["acquired_date"] }}</td></tr>
+            {% if plant["is_carnivorous"] %}<tr><th>Diet</th><td>Carnivorous</td></tr>{% endif %}
+        </table>
+    </aside>
+
+    <div class="plant-text">
+        <h1>{{ plant["name"] }}</h1>
+        <p class="plant-lead">
+            <strong>{{ plant["name"] }}</strong> is a plant of the genus <em>{{ plant["genus_latin"] }}</em>
+            {%- if plant["genus_english"] or plant["genus_danish"] %}
+            (
+            {%- if plant["genus_english"] %}{{ plant["genus_english"] }}{% endif -%}
+            {%- if plant["genus_english"] and plant["genus_danish"] %}, {% endif -%}
+            {%- if plant["genus_danish"] %}{{ plant["genus_danish"] }}{% endif -%}
+            )
+            {%- endif %}
+            {%- if plant["location"] %}, kept in {{ plant["location"] }}{% endif %}.
+        </p>
+
+        <h2>Care</h2>
+        <ul class="care-list">
+            <li>
+                <span class="card-label">Watering</span>
+                {% if care.water.state == "standing" %}
+                    Needs constant standing water; no schedule.
+                {% else %}
+                    Every {{ plant["watering_interval_days"] }} days.
+                    Last watered: {{ plant["last_watered_date"] or "never" }}.
+                    {{ care_badge(care.water, "water") }}
+                {% endif %}
+            </li>
+            {% if care.feed %}
+            <li>
+                <span class="card-label">Feeding</span>
+                Every {{ plant["feeding_interval_days"] }} days.
+                Last fed: {{ plant["last_fed_date"] or "never" }}.
+                {{ care_badge(care.feed, "feed") }}
+            </li>
+            {% endif %}
+        </ul>
+
+        {% if plant["notes"] %}
+        <h2>Notes</h2>
+        <p class="plant-notes">{{ plant["notes"] }}</p>
+        {% endif %}
+
+        <div class="plant-actions">
+            {% if care.water.state != "standing" %}{{ action_button("plants_web.handle_log_watering", plant["id"], "Water now", back="detail") }}{% endif %}
+            {% if care.feed %}{{ action_button("plants_web.handle_log_feeding", plant["id"], "Feed now", back="detail") }}{% endif %}
+            <a class="btn-plant" href="{{ url_for('plants_web.edit_plant', plant_id=plant['id']) }}">Edit</a>
+            <form method="post" action="{{ url_for('plants_web.handle_delete_plant', plant_id=plant['id']) }}"
+                  onsubmit="return confirm('Delete this plant?');">
+                <button type="submit" class="btn-plant danger">Delete</button>
+            </form>
+        </div>
+    </div>
+</article>
+{% endblock %}

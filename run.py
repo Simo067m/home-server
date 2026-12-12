@@ -10,10 +10,12 @@ from finance.routes import finance_bp
 from investment_tracker.app.routes_web import web as investment_web
 from investment_tracker.app.routes_api import api as investment_api
 from memberships.app.routes_web import web as memberships_web
+from plants.app.routes_web import web as plants_web
 
 # Import database modules
 from investment_tracker.app import db as investment_db
 from memberships.app import db as memberships_db
+from plants.app import db as plants_db
 
 # Path setup
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +48,9 @@ def create_app(config_object=None):
         # Point each module at its own database file
         app.config["INVESTMENT_DATABASE"] = investment_db.DB_FILE
         app.config["MEMBERSHIPS_DATABASE"] = memberships_db.DB_FILE
+        app.config["PLANTS_DATABASE"] = plants_db.DB_FILE
+    # Reject request bodies over 16 MB (plant photo uploads are capped at 8 MB)
+    app.config.setdefault("MAX_CONTENT_LENGTH", 16 * 1024 * 1024)
 
     # Register blueprints
     app.register_blueprint(portal_bp)
@@ -53,10 +58,12 @@ def create_app(config_object=None):
     app.register_blueprint(investment_web, url_prefix="/finance/investments")
     app.register_blueprint(investment_api, url_prefix="/finance/investments/api")
     app.register_blueprint(memberships_web, url_prefix="/finance/memberships")
+    app.register_blueprint(plants_web, url_prefix="/plants")
     # Initialize database inside the app context
     with app.app_context():
         investment_db.initialize_database()
         memberships_db.initialize_database()
+        plants_db.initialize_database()
 
     return app
 
