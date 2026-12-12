@@ -20,9 +20,6 @@ RUN poetry config virtualenvs.create false
 # Install dependencies
 RUN poetry install --no-root --only main
 
-# Install Gunicorn production server
-RUN pip install gunicorn
-
 # Copy the rest of the code
 COPY . .
 
