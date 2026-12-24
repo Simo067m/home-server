@@ -43,8 +43,8 @@ There is no linter configured. CI (`.github/workflows/tests.yml`) writes a dummy
   - `plants/app/` at `/plants`
   - `health_tracker/` is an empty stub and is not registered.
 - **Mini-app convention** (`<name>/app/{db.py,routes_web.py,templates/<name>/,static/}`):
-  - `db.py` defines `DB_FILE` (`<name>/instance/<name>.db`), schema SQL, and a `get_db_connection()` context manager. The connection path is `current_app.config["<NAME>_DATABASE"]` when an app context exists, otherwise `DB_FILE`.
-  - `initialize_database()` creates tables and runs lightweight migrations (for example `ALTER TABLE ADD COLUMN` with `OperationalError` ignored).
+  - `db.py` defines `DB_FILE` (`<name>/instance/<name>.db`), schema SQL, and thin `get_db_connection()` / `initialize_database()` wrappers around `core/db.py`. The connection path is `current_app.config["<NAME>_DATABASE"]` when an app context exists, otherwise `DB_FILE`.
+  - `initialize_database()` passes the schema and lightweight migrations (for example `ALTER TABLE ADD COLUMN`) to `core.db.initialize`, which ignores `OperationalError` from migrations already applied.
   - Templates are namespaced under `templates/<name>/`. The app's `base.html` extends `templates/app_base.html` (shared sub-nav with active tab, flash messages, `<main>`) and only sets `nav_back`/`nav_links` plus its own CSS/JS; pages fill `{% block app_content %}`. `subnav`, `flashes` and `app_content` are overridable blocks. Reusable macros (`page_header`, `pager`, `num`) are in `templates/_macros.html`. Global CSS is in `static/css/global_style.css`.
 - **Plants** – cards on the index, a wiki-style article page per plant (`/plants/<id>`) and add/edit form pages. Photos are uploaded to `plants/instance/uploads/` (inside the existing Docker volume), validated by magic bytes (JPEG/PNG/GIF/WebP, 8 MB), stored under random names and served by `/plants/image/<filename>`; the DB only stores the filename (`image_filename`, added by a migration). `care_status()` in `db.py` turns last-done dates and intervals into states (`never/overdue/due/soon/ok/standing`) for the UI. Tests point `PLANTS_UPLOAD_FOLDER` at a temp dir.
 - **Investment tracker** – the history page is paginated (`HISTORY_PAGE_SIZE = 25`, `?page=N`, clamped; `get_all_transactions(limit, offset)` + `count_transactions()`). `external_api.py` fetches exchange rates from exchangerate-api and caches them in a 1h `TTLCache`. `utils.convert_currency` returns `None` on failure. `db.py` imports `utils`, which imports `config`, so `config.py` must exist.
@@ -52,7 +52,7 @@ There is no linter configured. CI (`.github/workflows/tests.yml`) writes a dummy
 
 ## Known gotchas
 
-- DB errors propagate: `get_db_connection()` must not wrap its `yield` in `except` (that silently swallows errors from the caller's `with` block). The `add_*` functions print and re-raise; routes catch `Exception` and `flash()` it. `tests/test_db_errors.py` guards this.
+- DB errors propagate: `core.db.connect()` must not wrap its `yield` in `except` (that silently swallows errors from the caller's `with` block). The `add_*` functions print and re-raise; routes catch `Exception` and `flash()` it. `tests/test_db_errors.py` guards this.
 - `config.py` is gitignored but imported at app load, so tests and Docker need it to exist. CI creates a dummy one.
 - `investment_tracker` and `memberships` live at the top level but are served under `/finance`.
 - Templates: a top-level `{% set nav_links = ... %}` in an app's `base.html` is read by `app_base.html` (this is how the nav is configured); do not nest `{# ... #}` inside a Jinja comment, the first `#}` ends it.
@@ -72,7 +72,7 @@ Merged so far (one PR each):
 
 Planned work, roughly in order (one small PR each, branch from an up-to-date `main`):
 
-1. **Shared DB helper + folder restructure** – the connection helper and `initialize_database` are copied in three `db.py` files, and the add/edit form parsing is duplicated in the memberships routes (plants already has a single `_read_form`). Target layout: shared `core/`, apps grouped to match their URLs (`finance/` containing investments and memberships), no redundant `app/` subfolder. Behaviour must not change; existing tests are the safety net. Each app should also expose a `summary()` for the portal home / wall-screen view (for plants, `get_plants_needing_water`/`get_plants_needing_feeding` are kept for this and are currently unused by the UI).
+1. **Shared DB helper + folder restructure** – the connection helper now lives in `core/db.py`; the add/edit form parsing is duplicated in the memberships routes (plants already has a single `_read_form`). Target layout: shared `core/`, apps grouped to match their URLs (`finance/` containing investments and memberships), no redundant `app/` subfolder. Behaviour must not change; existing tests are the safety net. Each app should also expose a `summary()` for the portal home / wall-screen view (for plants, `get_plants_needing_water`/`get_plants_needing_feeding` are kept for this and are currently unused by the UI).
 2. **Validation and route tests** – plants and the history page already have route tests; still open: `request.form.get("name").strip()` crashes on a missing field in the investment and memberships routes; `transaction_type` accepts anything that is not "buy" as a sell; quantities/prices can be negative; sells can exceed holdings; errors are shown as raw `str(e)`. Add route tests with the `client` fixture (memberships has none).
 3. **CSRF + authentication** – no CSRF protection on any POST form and no login. The owner wants to build auth themselves; explain trade-offs. Set a long random `FLASK_SECRET` first (the local one is trivially short).
 4. **Smaller issues**

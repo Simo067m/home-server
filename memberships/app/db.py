@@ -1,9 +1,8 @@
 import sqlite3
 import os
 
-from contextlib import contextmanager
 from datetime import date, timedelta
-from flask import current_app, has_app_context
+from core.db import connect, initialize
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
@@ -26,69 +25,13 @@ CREATE TABLE IF NOT EXISTS memberships (
 """
 
 
-@contextmanager
 def get_db_connection():
-    """Creates a connection to the memberships database.
-    Uses context manager to ensure proper closing of connection.
-    Usage:
-        with get_db_connection() as conn:
-            cursor = conn.cursor()
-    """
-
-    # Errors are NOT caught here: a try/except around `yield` would swallow any
-    # exception raised in the caller's `with` block, hiding failed queries.
-    conn = None
-    try:
-        db_path = current_app.config.get("MEMBERSHIPS_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-        conn = sqlite3.connect(db_path)
-        conn.row_factory = sqlite3.Row
-
-        yield conn
-
-    finally:
-        if conn:
-            conn.close()
+    return connect("MEMBERSHIPS_DATABASE", DB_FILE)
 
 
 def initialize_database():
-    """Creates the database file and tables.
-    Checks if tables already exist.
-
-    Also runs lightweight column migrations so existing databases
-    are updated without destroying data.
-
-    Skips instance folder creation when using an in-memory database,
-    since ':memory:' is not a real file path.
-    """
-
-    db_path = current_app.config.get("MEMBERSHIPS_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-
-    if db_path != ":memory:":
-        if not os.path.exists(INSTANCE_FOLDER):
-            os.makedirs(INSTANCE_FOLDER)
-            print(f"Created instance folder at {INSTANCE_FOLDER}.")
-
-    try:
-        with get_db_connection() as conn:
-            print(f"Checking database at: {db_path}")
-            cursor = conn.cursor()
-            cursor.execute(CREATE_MEMBERSHIPS_TABLE)
-            conn.commit()
-
-            # Migration: add renewal_date to existing databases that predate the column.
-            # SQLite raises OperationalError ("duplicate column name") if the column
-            # already exists; we catch that and ignore it.
-            try:
-                cursor.execute("ALTER TABLE memberships ADD COLUMN renewal_date TEXT;")
-                conn.commit()
-                print("Migration applied: added renewal_date column.")
-            except sqlite3.OperationalError:
-                pass  # Column already exists — nothing to do.
-
-            print("Database tables verified/created successfully.")
-
-    except sqlite3.Error as e:
-        print(f"Database initialization failed: {e}")
+    initialize("MEMBERSHIPS_DATABASE", DB_FILE, [CREATE_MEMBERSHIPS_TABLE],
+               migrations=["ALTER TABLE memberships ADD COLUMN renewal_date TEXT"])
 
 
 # --- CREATE ---

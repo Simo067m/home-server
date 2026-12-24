@@ -1,8 +1,7 @@
 import sqlite3
 import os
 
-from contextlib import contextmanager
-from flask import current_app, has_app_context
+from core.db import connect, initialize
 
 from .utils import convert_currency
 
@@ -48,65 +47,14 @@ CREATE TABLE IF NOT EXISTS price_history (
 );
 """
 
-@contextmanager
 def get_db_connection():
-    """Creates a connection to the database.
-    Uses context manager to ensure proper closing of connection.
-    Usage:
-        with get_db_connection() as conn:
-            cursor = conn.cursor()
-    """
+    return connect("INVESTMENT_DATABASE", DB_FILE)
 
-    # Use the configured DB when running inside a Flask app context (tests/web app).
-    # Fall back to the module default for scripts that run without app context.
-    # Errors are NOT caught here: a try/except around `yield` would swallow any
-    # exception raised in the caller's `with` block, hiding failed queries.
-    # Callers decide how to handle sqlite3.Error.
-    conn = None
-    try:
-        db_path = current_app.config.get("INVESTMENT_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-        conn = sqlite3.connect(db_path)
-        conn.row_factory = sqlite3.Row  # Rows now accessible by column name: row["symbol"]
-
-        # Yield the connection object
-        yield conn
-
-    finally:
-        # Make sure connection is closed
-        if conn:
-            conn.close()
 
 def initialize_database():
-    """Creates the database file and tables.
-    Checks if tables already exist.
+    initialize("INVESTMENT_DATABASE", DB_FILE, [CREATE_ASSETS_TABLE, CREATE_TRANSACTIONS_TABLE,
+                CREATE_PRICE_HISTORY_TABLE])
 
-    Skips instance folder creation when using an in-memory database,
-    since ':memory:' is not a real file path.
-    """
-
-    db_path = current_app.config.get("INVESTMENT_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-
-    # Create the instance folder only for a real file-based database
-    if db_path != ":memory:":
-        if not os.path.exists(INSTANCE_FOLDER):
-            os.makedirs(INSTANCE_FOLDER)
-            print(f"Created instance folder at {INSTANCE_FOLDER}.")
-
-    # Always create tables regardless of database type
-    try:
-        with get_db_connection() as conn:
-            print(f"Checking database at: {db_path}")
-            cursor = conn.cursor()
-
-            cursor.execute(CREATE_ASSETS_TABLE)
-            cursor.execute(CREATE_TRANSACTIONS_TABLE)
-            cursor.execute(CREATE_PRICE_HISTORY_TABLE)
-
-            conn.commit()
-            print("Database tables verified/created successfully.")
-
-    except sqlite3.Error as e:
-        print(f"Database initialization failed: {e}")
 
 def add_asset(symbol : str, name : str, asset_type : str, currency : str):
     """Adds an asset to the assets table."""
