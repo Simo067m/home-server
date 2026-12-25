@@ -1,9 +1,8 @@
 import sqlite3
 import os
 
-from contextlib import contextmanager
 from datetime import date, timedelta
-from flask import current_app, has_app_context
+from core.db import connect, initialize
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
@@ -39,63 +38,13 @@ CREATE TABLE IF NOT EXISTS plants (
 # populated and displayed for carnivorous plants.
 
 
-@contextmanager
 def get_db_connection():
-    """Creates a connection to the plants database.
-    Uses context manager to ensure proper closing of connection.
-    Usage:
-        with get_db_connection() as conn:
-            cursor = conn.cursor()
-    """
-
-    # Errors are NOT caught here: a try/except around `yield` would swallow any
-    # exception raised in the caller's `with` block, hiding failed queries.
-    conn = None
-    try:
-        db_path = current_app.config.get("PLANTS_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-        conn = sqlite3.connect(db_path)
-        conn.row_factory = sqlite3.Row
-
-        yield conn
-
-    finally:
-        if conn:
-            conn.close()
+    return connect("PLANTS_DATABASE", DB_FILE)
 
 
 def initialize_database():
-    """Creates the database file and tables.
-    Checks if tables already exist.
-
-    Skips instance folder creation when using an in-memory database,
-    since ':memory:' is not a real file path.
-    """
-
-    db_path = current_app.config.get("PLANTS_DATABASE", DB_FILE) if has_app_context() else DB_FILE
-
-    if db_path != ":memory:":
-        if not os.path.exists(INSTANCE_FOLDER):
-            os.makedirs(INSTANCE_FOLDER)
-            print(f"Created instance folder at {INSTANCE_FOLDER}.")
-
-    try:
-        with get_db_connection() as conn:
-            print(f"Checking database at: {db_path}")
-            cursor = conn.cursor()
-            cursor.execute(CREATE_PLANTS_TABLE)
-
-            # Lightweight migration for databases created before photos existed.
-            # Raises OperationalError ("duplicate column") when already migrated.
-            try:
-                cursor.execute("ALTER TABLE plants ADD COLUMN image_filename TEXT")
-            except sqlite3.OperationalError:
-                pass
-
-            conn.commit()
-            print("Database tables verified/created successfully.")
-
-    except sqlite3.Error as e:
-        print(f"Database initialization failed: {e}")
+    initialize("PLANTS_DATABASE", DB_FILE, [CREATE_PLANTS_TABLE],
+               migrations=["ALTER TABLE plants ADD COLUMN image_filename TEXT"])
 
 
 # --- CREATE ---
